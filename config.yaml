@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------
+# Study area
+# ---------------------------------------------------------------
+study_area:
+  # Kentucky county name exactly as abovepy lists it (e.g. "Breathitt", "Perry", "Franklin").
+  # Breathitt/Perry are good pilots because the July 2022 flood gives real events to validate against.
+  county: Breathitt
+
+  # How DEM tiles are selected (first one that is set wins):
+  #   1. boundary: path to a county boundary file (.shp, .gpkg, .geojson). Most accurate.
+  #      e.g. data/raw/boundaries/breathitt_county.gpkg
+  #   2. bbox: [west, south, east, north] in degrees (lon/lat).
+  #   3. abovepy's built-in county box. NOT RECOMMENDED: these are approximate and
+  #      Breathitt's is shifted north, missing the southern half of the county.
+  boundary: data/raw/boundaries/breathitt_county.gpkg
+  # Breathitt County extent from Census TIGER/Line, padded slightly
+  bbox: [-83.60, 37.31, -82.93, 37.72]
+
+# ---------------------------------------------------------------
+# Coordinate reference system
+# ---------------------------------------------------------------
+# EPSG:3089 = NAD83 / Kentucky Single Zone (US survey feet), native CRS of KyFromAbove.
+# Every layer gets reprojected to this. Units are feet.
+crs: "EPSG:3089"
+
+# ---------------------------------------------------------------
+# Elevation (KyFromAbove via abovepy)
+# ---------------------------------------------------------------
+dem:
+  # dem_phase1 = 5 ft (statewide, smaller files, good for prototyping)
+  # dem_phase2 / dem_phase3 = 2 ft (higher detail, ~6x more data; check coverage for your county)
+  product: dem_phase1
+  # Ask for confirmation before downloading more than this many MB
+  max_download_mb: 3000
+
+# ---------------------------------------------------------------
+# Paths (relative to the repo root)
+# ---------------------------------------------------------------
+paths:
+  raw: data/raw
+  processed: data/processed
+  outputs: outputs

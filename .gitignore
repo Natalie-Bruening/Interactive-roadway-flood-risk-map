@@ -1,0 +1,30 @@
+# Data (too large for git; regenerate with the scripts)
+data/raw/**
+data/processed/**
+!data/raw/**/
+!data/**/.gitkeep
+
+# Large outputs (keep small figures and the final map if you want them tracked)
+outputs/**/*.tif
+outputs/**/*.vrt
+outputs/**/*.gpkg
+
+# Common GIS sidecar files
+*.aux.xml
+*.ovr
+*.qgz~
+*.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

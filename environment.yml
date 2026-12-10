@@ -1,0 +1,28 @@
+name: ky-flood-risk
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  # Core geospatial
+  - gdal          # Python bindings (osgeo), needed by abovepy to build VRT mosaics
+  - geopandas
+  - rasterio
+  - shapely
+  - pyproj
+  - fiona
+  - pyogrio
+  # Hydrology / terrain analysis (breaching, flow accumulation, HAND)
+  - whitebox
+  # Data and plotting
+  - numpy
+  - pandas
+  - matplotlib
+  - pyyaml
+  - tqdm
+  # Interactive maps
+  - folium
+  # Notebooks
+  - jupyterlab
+  - pip
+  - pip:
+      - abovepy
