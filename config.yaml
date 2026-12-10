@@ -34,6 +34,20 @@ dem:
   max_download_mb: 3000
 
 # ---------------------------------------------------------------
+# DEM preparation for hydrology (scripts/02_prepare_dem.py)
+# ---------------------------------------------------------------
+dem_prep:
+  # Analysis cell size in feet. 10 ft is ~4x fewer cells than the native 5 ft.
+  # WhiteboxTools loads the whole raster into memory: at 10 ft this county is ~260M cells
+  # (plan on ~8 GB free RAM). If it runs out of memory or is very slow, use 20.
+  resolution_ft: 10
+  # Clip to the county boundary plus this buffer (tiles were selected with a 500 ft buffer,
+  # so going beyond 500 ft just adds empty cells)
+  clip_buffer_ft: 500
+  # Max distance a breach channel can cut through an embankment/obstruction
+  breach_dist_ft: 300
+
+# ---------------------------------------------------------------
 # Paths (relative to the repo root)
 # ---------------------------------------------------------------
 paths:
