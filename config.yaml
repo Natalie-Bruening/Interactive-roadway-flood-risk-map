@@ -48,6 +48,52 @@ dem_prep:
   breach_dist_ft: 300
 
 # ---------------------------------------------------------------
+# Terrain factors (scripts/03_terrain.py)
+# ---------------------------------------------------------------
+terrain:
+  # Minimum upstream catchment area for a cell to count as a stream. This network is the
+  # "drainage" that HAND and stream distance are measured to. Lower = more small headwater
+  # channels (HAND gets smaller everywhere). 100 acres ~= 0.16 sq mi ~= 0.4 sq km.
+  # Temporary until NHDPlus HR streams are downloaded and burned in.
+  stream_threshold_acres: 100
+  # Slope units: degrees or percent (percent matches how road grade is usually reported)
+  slope_units: percent
+  # Breach cuts (breached DEM minus original) at least this deep are written out as
+  # likely culvert / road-crossing points
+  culvert_min_cut_ft: 3
+
+# ---------------------------------------------------------------
+# Streams: NHDPlus HR (manual download, see docs/data_sources.md)
+# ---------------------------------------------------------------
+nhdplus:
+  gdb: data/raw/streams/NHDPLUS_H_0510_HU4_GDB.gdb
+  # NHD FType codes to drop: 420 underground conduit, 428 pipeline, 566 coastline
+  exclude_ftypes: [420, 428, 566]
+
+# ---------------------------------------------------------------
+# Road segments (scripts/04_roads.py)
+# ---------------------------------------------------------------
+roads:
+  # KYTC "All Roads" centerlines (state, county, city and private roads in one file)
+  path: data/raw/roads/AllRds/AllRds.shp
+  # Drop these ROUTE_TYPE values (KY, CNTY, CITY, PRIV, OTHR, LOCA). PRIV = private drives.
+  exclude_route_types: []
+  # KYTC attributes carried onto every segment
+  keep_fields: [RT_UNIQUE, ROUTE_LBL, RD_NAME, ROUTE_TYPE, GOV_LEVEL, SURFTYPE, BEGIN_MP, END_MP, CO_NAME]
+  # Target segment length: 328 ft ~= 100 m. Each road record is cut into equal pieces as close to
+  # this as possible; records shorter than this stay whole.
+  segment_length_ft: 328
+  # Spacing of the points sampled along each segment (half the 10 ft cell size)
+  sample_spacing_ft: 5
+  # Horizontal window over which the steepest local road grade is measured
+  grade_window_ft: 50
+  # Breach-cut (likely culvert) points within this distance are attached to the nearest segment
+  culvert_search_ft: 50
+  # "Major" streams for the major_stream_* columns: rivers and large creeks (North Fork Kentucky
+  # River, Troublesome Creek, Quicksand Creek...) that flood whole valley floors
+  major_stream_min_sqmi: 10
+
+# ---------------------------------------------------------------
 # Paths (relative to the repo root)
 # ---------------------------------------------------------------
 paths:

@@ -32,16 +32,21 @@ Needed to clip every layer to the study area.
 
 ## 4. Roads: KYTC road centerlines *(manual)*
 
-- **What:** Road centerline network with route attributes (route number, functional class, etc.).
-- **Source:** Kentucky Transportation Cabinet GIS data, available through the KyGovMaps Open Data portal (search "KYTC road centerline").
-- **Saved to:** `data/raw/roads/`
+- **What:** Road centerline network with route attributes (route number, functional class, etc.). Public domain (CC0).
+- **Source:** KYTC Division of Planning centerlines page: https://transportation.ky.gov/Planning/Pages/Centerlines.aspx
+- **What to grab:** **All Roads** (`AllRds.zip`): state, county, city and private roads in one statewide file (`ROUTE_TYPE` / `GOV_LEVEL` tell them apart). Local roads are the ones up the hollows, where communities get cut off. Also grab the **Centerline Network Metadata** for field definitions.
+- **CRS:** EPSG:6473 (NAD83(2011) / Kentucky Single Zone, US ft); `04_roads.py` reprojects to EPSG:3089.
+- **Saved to:** `data/raw/roads/` (unzip into `data/raw/roads/AllRds/`; path set in `config.yaml` under `roads.path`)
 - **Tip:** Keep the route identifier and functional class fields. They're needed for step 7 (which closures matter most, and whether communities get cut off).
 
 ## 5. Streams: NHDPlus High Resolution *(manual)*
 
 - **What:** Stream network, used to burn streams into the DEM and to compute Height Above Nearest Drainage (HAND).
 - **Source:** USGS National Map Downloader: https://apps.nationalmap.gov/downloader/ → Hydrography → NHDPlus HR, downloaded by HU-4 watershed. Breathitt and Perry counties are in the Kentucky River basin (HU-4 0510, Kentucky–Licking).
-- **Saved to:** `data/raw/streams/`
+- **What to grab:** the **vector** download only (zipped file geodatabase, `.gdb` inside). Skip the raster `.7z` download.
+- **Key layers:** `NHDFlowline` (stream lines) joined to `NHDPlusFlowlineVAA` on `NHDPlusID`; `TotDASqKm` is the total upstream drainage area, including area outside the county.
+- **CRS:** EPSG:4269 (lon/lat) with Z and M values; `04_roads.py` flattens and reprojects it.
+- **Saved to:** `data/raw/streams/` (unzip so the `.gdb` folder sits inside; path set in `config.yaml` under `nhdplus.gdb`)
 
 ## 6. Validation: FEMA National Flood Hazard Layer *(manual)*
 
@@ -69,7 +74,7 @@ The best evidence that the scores mean something. Collect whatever is available 
 | KyFromAbove DEM | | | | |
 | County boundary | | | | |
 | NOAA Atlas 14 | Vol. 2 | | | |
-| KYTC centerlines | | | | |
-| NHDPlus HR | | | | |
+| KYTC centerlines | All Roads (`AllRds`), KYTC extract 2026-11-28 | 2026-12-11 | `roads/AllRds.zip` → `roads/AllRds/AllRds.shp` | Statewide, state + county + city + private roads in one file (`GOV_LEVEL`/`ROUTE_TYPE`). CRS EPSG:6473 (NAD83(2011) KY Single Zone ftUS); reproject to 3089. Breathitt: ~680 mi |
+| NHDPlus HR | HU-4 0510 vector GDB | 2026-12-11 | `streams/NHDPLUS_H_0510_HU4_GDB.zip` → `streams/NHDPLUS_H_0510_HU4_GDB.gdb` | CRS EPSG:4269 (lon/lat), Z+M geometry. Breathitt: 3,381 flowlines, all join to VAA. North Fork KY River TotDASqKm ≈ 3,197 |
 | FEMA NFHL | | | | |
 | Flood events | | | | |

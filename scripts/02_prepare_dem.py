@@ -23,13 +23,12 @@ from __future__ import annotations
 import argparse
 import math
 import sys
-import time
-from pathlib import Path
 
 import geopandas as gpd
 from osgeo import gdal
 
-from floodrisk.config import REPO_ROOT, load_config
+from floodrisk.config import load_config
+from floodrisk.pipeline import check_wbt, res_tag, run_step
 
 gdal.UseExceptions()
 
@@ -38,28 +37,6 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Clip DEM and compute breached DEM, flow direction and accumulation.")
     p.add_argument("--overwrite", action="store_true", help="Recompute outputs that already exist")
     return p.parse_args()
-
-
-def rel(p: Path) -> str:
-    return str(p.relative_to(REPO_ROOT))
-
-
-def run_step(name: str, output: Path, overwrite: bool, func) -> None:
-    """Run one pipeline step unless its output already exists."""
-    if output.exists() and not overwrite:
-        print(f"[skip] {name}: {rel(output)} exists")
-        return
-    print(f"[run ] {name} -> {rel(output)}")
-    t0 = time.time()
-    func()
-    if not output.exists():
-        sys.exit(f"ERROR: {name} did not produce {output}")
-    print(f"       done in {time.time() - t0:,.0f} s")
-
-
-def check_wbt(ret: int, tool: str) -> None:
-    if ret != 0:
-        sys.exit(f"ERROR: WhiteboxTools {tool} failed (return code {ret}). See messages above.")
 
 
 def main() -> None:
@@ -75,7 +52,7 @@ def main() -> None:
 
     slug = cfg.county_slug
     out = cfg.processed_dir
-    tag = f"{int(res) if res.is_integer() else res}ft"
+    tag = res_tag(res)
     vrt = out / f"{slug}_{cfg.dem_product}_dem.vrt"
     if not vrt.exists():
         sys.exit(f"ERROR: DEM mosaic not found: {vrt}. Run scripts/01_download_dem.py first.")
