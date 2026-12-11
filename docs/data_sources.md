@@ -73,8 +73,8 @@ The best evidence that the scores mean something. Collect whatever is available 
 |---|---|---|---|---|
 | KyFromAbove DEM | | | | |
 | County boundary | | | | |
-| NOAA Atlas 14 | Vol. 2 | | | |
+| NOAA Atlas 14 | Vol. 2 (Ohio River Basin, `orb`), published 2006 | 2026-12-11 | `rainfall/orb{25,50,100}yr24ha.asc` (+ `...hal.asc`, `...hau.asc`) | 24-hour depth for 25/50/100-yr. `ha` = estimate, `hal`/`hau` = lower/upper 90% confidence limits (100-yr: 5.16 / 5.67 / 6.14 in). ESRI ASCII grid, EPSG:4322 (WGS72 lon/lat), ~30 arc-sec, values = inches × 1000, nodata -999. Breathitt means: 4.61 / 5.13 / 5.67 in |
 | KYTC centerlines | All Roads (`AllRds`), KYTC extract 2026-11-28 | 2026-12-11 | `roads/AllRds.zip` → `roads/AllRds/AllRds.shp` | Statewide, state + county + city + private roads in one file (`GOV_LEVEL`/`ROUTE_TYPE`). CRS EPSG:6473 (NAD83(2011) KY Single Zone ftUS); reproject to 3089. Breathitt: ~680 mi |
 | NHDPlus HR | HU-4 0510 vector GDB | 2026-12-11 | `streams/NHDPLUS_H_0510_HU4_GDB.zip` → `streams/NHDPLUS_H_0510_HU4_GDB.gdb` | CRS EPSG:4269 (lon/lat), Z+M geometry. Breathitt: 3,381 flowlines, all join to VAA. North Fork KY River TotDASqKm ≈ 3,197 |
-| FEMA NFHL | | | | |
+| FEMA NFHL | Countywide FIRM database 21025C, effective 2024-08-13 (4 panels 2008-04-02) | 2026-12-11 | `fema/21025C_20240813.zip` → `fema/21025C_20240813/S_FLD_HAZ_AR.shp` | Shapefiles, EPSG:4269. Breathitt: Zone A 14.5 sq mi, AE 5.3, X 0.2% 1.5, X minimal 474. Also `S_HWM.shp` (5 FEMA high-water marks) |
 | Flood events | | | | |

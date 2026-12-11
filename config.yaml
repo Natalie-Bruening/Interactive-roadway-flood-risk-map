@@ -100,11 +100,15 @@ roads:
 # breakpoints given below, then the factors are combined as a weighted sum and scaled to 0-100.
 # Weights are renormalised if they don't sum to 1, and per segment if a factor is missing.
 score:
+  # Tuned once against FEMA (06_validate.py, 2026-12-11): stream_size up, crossing and low_lying
+  # down, partway toward the FEMA-fitted weights (FEMA omits small streams, so not all the way).
+  # First version: low_lying 0.35, stream_size 0.20, stream_proximity 0.15, crossing 0.15,
+  # depression 0.10, flatness 0.05; class_breaks [20, 40, 60, 80].
   weights:
-    low_lying: 0.35         # HAND: how far the road sits above the drainage it flows to
-    stream_size: 0.20       # drainage area of the stream the road crosses or runs beside
+    low_lying: 0.30         # HAND: how far the road sits above the drainage it flows to
+    stream_size: 0.30       # drainage area of the stream the road crosses or runs beside
     stream_proximity: 0.15  # distance to the nearest NHDPlus stream
-    crossing: 0.15          # road crosses a stream or a likely culvert (overtopping, clogging, washout)
+    crossing: 0.10          # road crosses a stream or a likely culvert (overtopping, clogging, washout)
     depression: 0.10        # road passes through a closed low spot where water ponds
     flatness: 0.05          # flat ground under the road drains slowly
   # HAND (ft): 0 ft -> 1, >= 30 ft -> 0. Crossing segments use hand_mean_ft because HAND is ~0
@@ -120,8 +124,22 @@ score:
   sink_depth_ft: [0, 3]
   # Mean terrain slope under the road (%): <= 2 -> 1, >= 15 -> 0
   slope_pct: [2, 15]
-  # Score class breaks (0-100): Very low < 20 <= Low < 40 <= Moderate < 60 <= High < 80 <= Very high
-  class_breaks: [20, 40, 60, 80]
+  # Score class breaks (0-100): Very low < 20 <= Low < 40 <= Moderate < 50 <= High < 80 <= Very high
+  class_breaks: [20, 40, 50, 80]
+
+# ---------------------------------------------------------------
+# Validation (scripts/06_validate.py)
+# ---------------------------------------------------------------
+validation:
+  # Unzipped FEMA countywide FIRM database (S_FLD_HAZ_AR, S_HWM, S_DATUM_CONV_PT shapefiles)
+  fema_dir: data/raw/fema/21025C_20240813
+  # A segment counts as "in the FEMA floodplain" when at least this share of its length is in
+  # the Special Flood Hazard Area (Zones A/AE = 1%-annual-chance floodplain)
+  sfha_min_frac: 0.25
+  # High-water mark check: road segments within this distance of a gage HWM, beside the same
+  # stream, are compared with the HWM elevation. Keep it short: the water surface slopes downstream
+  # (~1-2 ft per mile on the North Fork), so farther away the HWM elevation no longer applies.
+  hwm_radius_ft: 2640
 
 # ---------------------------------------------------------------
 # Paths (relative to the repo root)

@@ -21,7 +21,7 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 - [x] 3. Clean the data and align coordinate systems and units
 - [x] 4. Calculate road grade, terrain slope, low points and flow accumulation (10-ft grid; HAND, stream distance, likely culverts; ~11,200 road segments of ~100 m)
 - [x] 5. Build a flood susceptibility score for each road segment (terrain-based 0-100 index; weights to be tuned in validation)
-- [ ] 6. Compare results against FEMA maps and past flooding
+- [ ] 6. Compare results against FEMA maps and past flooding (FEMA zones and gage high-water marks done: AUC 0.82; USGS July 2022 high-water marks pending)
 - [ ] 7. Identify likely impacts, such as road closures and cut-off routes
 - [ ] 8. Visualize the results on an interactive map
 - [ ] 9. Document findings, limitations and future improvements
@@ -38,7 +38,8 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 │   ├── 02_prepare_dem.py      # clip, breach, flow direction/accumulation
 │   ├── 03_terrain.py          # slope, streams, HAND, stream distance, sinks, culverts
 │   ├── 04_roads.py            # road segments with terrain and stream attributes
-│   └── 05_score.py            # flood susceptibility score per segment
+│   ├── 05_score.py            # flood susceptibility score per segment
+│   └── 06_validate.py         # compare scores with FEMA flood zones and high-water marks
 ├── src/floodrisk/         # Reusable functions shared by the scripts
 ├── notebooks/             # Exploration and figures
 ├── data/
@@ -46,6 +47,7 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 │   └── processed/         # Reprojected, clipped, derived layers (not tracked)
 ├── outputs/
 │   ├── maps/              # Interactive maps
+│   ├── validation/        # Validation report (Markdown)
 │   └── figures/           # Static figures for the write-up
 └── docs/
     └── data_sources.md    # Where each dataset comes from and how to get it
@@ -107,14 +109,27 @@ pip install -e .
 
    | Factor | Weight | Based on |
    |---|---|---|
-   | Low-lying | 0.35 | HAND: 0 ft → 1, ≥ 30 ft → 0 |
-   | Stream size | 0.20 | Drainage area of the stream crossed or within 1,000 ft (log scale, 0.1–1,000 sq mi) |
+   | Low-lying | 0.30 | HAND: 0 ft → 1, ≥ 30 ft → 0 |
+   | Stream size | 0.30 | Drainage area of the stream crossed or within 1,000 ft (log scale, 0.1–1,000 sq mi) |
    | Stream proximity | 0.15 | Distance to nearest NHDPlus stream: 0 ft → 1, ≥ 1,000 ft → 0 |
-   | Crossing | 0.15 | Road crosses an NHDPlus stream or a likely culvert |
+   | Crossing | 0.10 | Road crosses an NHDPlus stream or a likely culvert |
    | Depression | 0.10 | Closed low spot 0–3 ft deep |
    | Flatness | 0.05 | Terrain slope: ≤ 2% → 1, ≥ 15% → 0 |
 
-   Outputs `data/processed/<county>_road_scores.gpkg` with the factor values, `score`, `score_class` (Very low … Very high), `score_pctile` and `top_factor`. First Breathitt run: ~93 of 680 road miles High or Very high; county roads are about twice as likely as state routes to score High.
+   Outputs `data/processed/<county>_road_scores.gpkg` with the factor values, `score`, `score_class` (Very low … Very high), `score_pctile` and `top_factor`. Classes: Very low < 20 ≤ Low < 40 ≤ Moderate < 50 ≤ High < 80 ≤ Very high. Weights and the High break were tuned once against FEMA (see the next step); Breathitt: 235 of 680 road miles High or Very high, led by KY-30, KY-1098, KY-542 and KY-15.
+9. Validate against FEMA (settings under `validation`):
+   ```bash
+   python scripts/06_validate.py
+   ```
+   Measures how much of each road segment lies in the FEMA 1% floodplain (Zones A/AE) and the 0.2% zone, then reports the AUC (how well the score ranks floodplain roads above the rest), floodplain road miles by score class, each factor's AUC, and weights fitted to FEMA by logistic regression (tested on a west/east spatial split). It also compares road elevations with FEMA's gage high-water marks (converted from NGVD29 to NAVD88), including the July 2022 flood at Jackson. Writes `outputs/validation/<county>_validation.md` and `data/processed/<county>_road_validation.gpkg`.
+
+   Breathitt results after tuning:
+
+   | Check | Result |
+   |---|---|
+   | AUC vs FEMA floodplain | 0.82 (first weights: 0.75) |
+   | Floodplain road miles rated High/Very high | 70% (first weights: 28%) |
+   | Roads below the Jackson high-water marks (1939, 1957, July 2022) vs roads above, AUC | 0.89–0.91 |
 
 Each processing script skips outputs that already exist; pass `--overwrite` to recompute.
 
@@ -128,7 +143,8 @@ All layers are reprojected to **EPSG:3089** (NAD83 / Kentucky Single Zone, US su
 - For the same reason, road segments on bridges sample the stream bed: their HAND is ~0 and their grade spikes. These segments are flagged (`crosses_stream`) rather than corrected; bridge data would fix this.
 - DEM flow accumulation only counts area inside the county grid, so it understates drainage area for rivers that enter from upstream (the North Fork Kentucky River). NHDPlus HR drainage areas are used for those streams.
 - The HAND stream network is currently derived from the DEM (≥ 100 acres) rather than burned in from NHDPlus HR.
-- The susceptibility score is a relative, terrain-based index (which roads flood first), not a flood probability or depth. Weights are expert judgement until calibrated against FEMA zones and July 2022 high-water marks. Rainfall is not yet a factor.
+- The susceptibility score is a relative, terrain-based index (which roads flood first), not a flood probability or depth. Weights were tuned against FEMA flood zones, which only map larger streams (mostly approximate Zone A in Breathitt), so small-hollow flash flooding is underweighted in that check; USGS July 2022 high-water marks are needed for an independent test. High/Very high covers about a third of road miles, so use `score_pctile` to rank the worst roads. Rainfall is not yet a factor.
+- FEMA's two most recent Jackson gage high-water marks (1957, July 2022) are digitized ~24 mi from the gage; `06_validate.py` moves them back to the gage location.
 - Reclaimed surface-mined land on the east/southeast side of the county drains differently from natural slopes.
 - NOAA Atlas 14 values vary gradually in space, so within a single county, terrain drives most of the difference in susceptibility between road segments.
 - NOAA Atlas 14 assumes a stationary climate. NOAA Atlas 15, which accounts for climate trends, is in development and is a planned future improvement.
