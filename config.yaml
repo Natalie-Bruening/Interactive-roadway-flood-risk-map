@@ -94,6 +94,36 @@ roads:
   major_stream_min_sqmi: 10
 
 # ---------------------------------------------------------------
+# Flood susceptibility score (scripts/05_score.py)
+# ---------------------------------------------------------------
+# Each factor is scaled to 0 (no concern) .. 1 (high concern) with a linear ramp between the two
+# breakpoints given below, then the factors are combined as a weighted sum and scaled to 0-100.
+# Weights are renormalised if they don't sum to 1, and per segment if a factor is missing.
+score:
+  weights:
+    low_lying: 0.35         # HAND: how far the road sits above the drainage it flows to
+    stream_size: 0.20       # drainage area of the stream the road crosses or runs beside
+    stream_proximity: 0.15  # distance to the nearest NHDPlus stream
+    crossing: 0.15          # road crosses a stream or a likely culvert (overtopping, clogging, washout)
+    depression: 0.10        # road passes through a closed low spot where water ponds
+    flatness: 0.05          # flat ground under the road drains slowly
+  # HAND (ft): 0 ft -> 1, >= 30 ft -> 0. Crossing segments use hand_mean_ft because HAND is ~0
+  # right at a bridge or culvert (the DEM has no bridge decks, breaching cuts embankments).
+  hand_ft: [0, 30]
+  # Distance to nearest NHDPlus stream (ft): 0 -> 1, >= 1000 -> 0
+  stream_dist_ft: [0, 1000]
+  # Drainage area (sq mi), log scale: <= 0.1 -> 0, >= 1000 -> 1 (North Fork KY River is ~1,100)
+  stream_da_sqmi: [0.1, 1000]
+  # A stream only counts toward stream_size if the road crosses it or is within this distance
+  stream_size_max_dist_ft: 1000
+  # Depression depth (ft): 0 -> 0, >= 3 -> 1
+  sink_depth_ft: [0, 3]
+  # Mean terrain slope under the road (%): <= 2 -> 1, >= 15 -> 0
+  slope_pct: [2, 15]
+  # Score class breaks (0-100): Very low < 20 <= Low < 40 <= Moderate < 60 <= High < 80 <= Very high
+  class_breaks: [20, 40, 60, 80]
+
+# ---------------------------------------------------------------
 # Paths (relative to the repo root)
 # ---------------------------------------------------------------
 paths:

@@ -20,7 +20,7 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 - [ ] 2. Collect elevation, road, stream and rainfall data (done: 651 KyFromAbove 5-ft DEM tiles, KYTC roads, NHDPlus HR; rainfall pending)
 - [x] 3. Clean the data and align coordinate systems and units
 - [x] 4. Calculate road grade, terrain slope, low points and flow accumulation (10-ft grid; HAND, stream distance, likely culverts; ~11,200 road segments of ~100 m)
-- [ ] 5. Build a flood susceptibility score for each road segment
+- [x] 5. Build a flood susceptibility score for each road segment (terrain-based 0-100 index; weights to be tuned in validation)
 - [ ] 6. Compare results against FEMA maps and past flooding
 - [ ] 7. Identify likely impacts, such as road closures and cut-off routes
 - [ ] 8. Visualize the results on an interactive map
@@ -37,7 +37,8 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 │   ├── 01_download_dem.py
 │   ├── 02_prepare_dem.py      # clip, breach, flow direction/accumulation
 │   ├── 03_terrain.py          # slope, streams, HAND, stream distance, sinks, culverts
-│   └── 04_roads.py            # road segments with terrain and stream attributes
+│   ├── 04_roads.py            # road segments with terrain and stream attributes
+│   └── 05_score.py            # flood susceptibility score per segment
 ├── src/floodrisk/         # Reusable functions shared by the scripts
 ├── notebooks/             # Exploration and figures
 ├── data/
@@ -98,6 +99,23 @@ pip install -e .
    ```
    Splits roads into ~100 m segments and attaches road grade, HAND, slope, stream distance, depression depth, local drainage area, NHDPlus stream crossings and drainage areas, and nearby likely culverts. Outputs `data/processed/<county>_road_segments.gpkg` and `<county>_nhd_flowlines.gpkg`.
 
+8. Score each road segment (weights and breakpoints under `score`):
+   ```bash
+   python scripts/05_score.py
+   ```
+   Scales six factors to 0 (no concern) .. 1 (high concern) and combines them as a weighted sum, 0-100:
+
+   | Factor | Weight | Based on |
+   |---|---|---|
+   | Low-lying | 0.35 | HAND: 0 ft → 1, ≥ 30 ft → 0 |
+   | Stream size | 0.20 | Drainage area of the stream crossed or within 1,000 ft (log scale, 0.1–1,000 sq mi) |
+   | Stream proximity | 0.15 | Distance to nearest NHDPlus stream: 0 ft → 1, ≥ 1,000 ft → 0 |
+   | Crossing | 0.15 | Road crosses an NHDPlus stream or a likely culvert |
+   | Depression | 0.10 | Closed low spot 0–3 ft deep |
+   | Flatness | 0.05 | Terrain slope: ≤ 2% → 1, ≥ 15% → 0 |
+
+   Outputs `data/processed/<county>_road_scores.gpkg` with the factor values, `score`, `score_class` (Very low … Very high), `score_pctile` and `top_factor`. First Breathitt run: ~93 of 680 road miles High or Very high; county roads are about twice as likely as state routes to score High.
+
 Each processing script skips outputs that already exist; pass `--overwrite` to recompute.
 
 ## Coordinate Reference System
@@ -110,6 +128,7 @@ All layers are reprojected to **EPSG:3089** (NAD83 / Kentucky Single Zone, US su
 - For the same reason, road segments on bridges sample the stream bed: their HAND is ~0 and their grade spikes. These segments are flagged (`crosses_stream`) rather than corrected; bridge data would fix this.
 - DEM flow accumulation only counts area inside the county grid, so it understates drainage area for rivers that enter from upstream (the North Fork Kentucky River). NHDPlus HR drainage areas are used for those streams.
 - The HAND stream network is currently derived from the DEM (≥ 100 acres) rather than burned in from NHDPlus HR.
+- The susceptibility score is a relative, terrain-based index (which roads flood first), not a flood probability or depth. Weights are expert judgement until calibrated against FEMA zones and July 2022 high-water marks. Rainfall is not yet a factor.
 - Reclaimed surface-mined land on the east/southeast side of the county drains differently from natural slopes.
 - NOAA Atlas 14 values vary gradually in space, so within a single county, terrain drives most of the difference in susceptibility between road segments.
 - NOAA Atlas 14 assumes a stationary climate. NOAA Atlas 15, which accounts for climate trends, is in development and is a planned future improvement.
