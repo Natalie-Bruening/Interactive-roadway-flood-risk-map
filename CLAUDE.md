@@ -37,5 +37,9 @@ Geospatial pipeline that scores flood susceptibility for road segments in a Kent
 ## Status
 
 - Done: conda env; county boundary (`scripts/00_get_county_boundary.py` → `data/raw/boundaries/breathitt_county.gpkg`); DEM download (651 dem_phase1 tiles, full county coverage verified) and VRT mosaic (`data/processed/breathitt_dem_phase1_dem.vrt`), checked in QGIS.
-- Next: `02_prepare_dem.py`: clip DEM to county + buffer as a GeoTIFF, breach depressions, flow direction/accumulation. Flow accumulation is only valid for small catchments inside the buffer; use NHDPlus HR drainage areas for mainstem rivers (North Fork Kentucky River drains from upstream counties).
-- Manual downloads pending: KYTC roads, NHDPlus HR (HU-4 0510), FEMA NFHL, NOAA Atlas 14, flood events (see docs/data_sources.md).
+- Done: `scripts/02_prepare_dem.py` run and committed. Outputs in `data/processed/` (10 ft grid, ~6.5 GB total): `breathitt_dem_10ft.tif`, `_breached.tif`, `breathitt_d8_pointer_10ft.tif`, `breathitt_flow_acc_sqft_10ft.tif` (catchment area, sq ft), `breathitt_dem_change_10ft.tif` (breached minus original; strong negatives = likely culvert/road crossings). Tunable in `config.yaml` under `dem_prep` (use `resolution_ft: 20` if memory is a problem).
+- Caveat: flow accumulation is only valid for small catchments inside the county buffer; use NHDPlus HR drainage areas (`TotDASqKm`) for mainstem rivers (North Fork Kentucky River drains from upstream counties).
+- Known context: surface-mined (reclaimed) land on the east/southeast side drains differently from natural slopes; mention in limitations.
+- Manual downloads pending: KYTC roads (state + local), NHDPlus HR (HU-4 0510, vector GDB only), FEMA NFHL, NOAA Atlas 14, flood events (see docs/data_sources.md).
+- Next: `03_terrain.py` (slope, HAND, low spots), `04_roads.py` (split roads into ~100 m segments, attach terrain/flow values and road grade), `05_score.py`, validation vs FEMA and July 2022 high-water marks, interactive Folium map (planned extras: storm-scenario selector, cut-off community analysis).
+- Windows terminal: activate the env (`conda activate ky-flood-risk`) before running scripts; prompt must show `(ky-flood-risk)`.
