@@ -4,6 +4,7 @@ Step 8: Interactive web map of the road flood susceptibility scores.
 Inputs:
     - data/processed/<county>_road_scores.gpkg    (from 05_score.py)
     - county boundary (study_area.boundary)
+    - optional: data/processed/<county>_road_cutoff.gpkg (from 08_cutoff.py)
     - optional: FEMA S_FLD_HAZ_AR (validation.fema_dir) and the flood report CSV
       (validation.flood_reports)
 
@@ -48,6 +49,7 @@ FACTOR_NAMES = {
     "depression": "Sits in a low spot", "flatness": "Flat ground", "none": "None",
 }
 FEMA_COLOR = "#2a78d6"
+CUTOFF_COLOR = "#4a3aa7"
 
 
 def parse_args() -> argparse.Namespace:
@@ -87,6 +89,31 @@ def add_roads(m: folium.Map, seg: gpd.GeoDataFrame) -> None:
             tooltip=folium.GeoJsonTooltip(fields=["road", "score", "score_class", "why"],
                                           aliases=["Road", "Score (0-100)", "Class", "Biggest factor"]),
         ).add_to(m)
+
+
+def add_cutoff(m: folium.Map, path: Path, cutoff: dict) -> None:
+    """Highlight the roads cut off in one closure scenario (switched off until ticked)."""
+    if not path.exists():
+        print(f"       note: {rel(path)} not found; run scripts/08_cutoff.py to add the cut-off layer")
+        return
+    pct = float(cutoff.get("map_top_pct", 5))
+    closes = bool(cutoff.get("map_crossings_close", False))
+    column = f"status_top{pct:g}" + ("" if closes else "_crossings_open")
+    net = gpd.read_file(path, layer="segments")
+    if column not in net:
+        print(f"       warning: no {column} in {path.name}; rerun 08_cutoff.py --overwrite")
+        return
+    part = net[net[column] == "cut_off"]
+    miles = part["length_ft"].sum() / 5280
+    note = "" if closes else ", bridges stay open"
+    folium.GeoJson(
+        to_geojson(part[["geometry"]], 5),
+        name=(f'<span style="display:inline-block;width:18px;height:7px;background:{CUTOFF_COLOR};'
+              f'vertical-align:middle"></span> Cut off if top {pct:g}% close{note} ({miles:,.0f} mi)'),
+        style_function=lambda _: {"color": CUTOFF_COLOR, "weight": 8, "opacity": 0.45},
+        interactive=False,
+        show=False,
+    ).add_to(m)
 
 
 def add_fema(m: folium.Map, fema_dir: Path, county: gpd.GeoDataFrame) -> None:
@@ -153,6 +180,7 @@ def build_map(cfg, scores: Path, output: Path) -> None:
         to_geojson(county[["geometry"]], 50), control=False, interactive=False,
         style_function=lambda _: {"color": "#52514e", "weight": 1.5, "fill": False},
     ).add_to(m)
+    add_cutoff(m, cfg.processed_dir / f"{cfg.county_slug}_road_cutoff.gpkg", cfg.raw.get("cutoff", {}))
     add_roads(m, seg)
     if v.get("flood_reports"):
         add_reports(m, REPO_ROOT / v["flood_reports"])

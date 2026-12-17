@@ -2,7 +2,7 @@
 
 A geospatial analysis pipeline that integrates LiDAR-derived terrain data with precipitation-frequency estimates to assess flood susceptibility across Kentucky road networks.
 
-**Status:** In development. The Breathitt County pilot has road scores, validation against FEMA maps and past floods, and an interactive map. Cut-off route analysis is next.
+**Status:** In development. The Breathitt County pilot has road scores, validation against FEMA maps and past floods, an interactive map and a first cut-off road analysis. The write-up is next.
 
 ## Interactive Map
 
@@ -19,6 +19,7 @@ The map is in [`outputs/maps/breathitt_flood_map.html`](outputs/maps/breathitt_f
 - **Hover over a road** to see its name, score (0-100), class and biggest factor.
 - **Click a black dot** to read the July 2022 flood reports at that location. Dot locations are approximate.
 - **Use the checkboxes** (top right) to show or hide each score class, the flood reports and the FEMA 100-year floodplain. To see only the most susceptible roads, leave just High and Very high checked.
+- **Tick "Cut off if top 5% close"** to highlight roads that would lose access in that what-if scenario (see step 11).
 - **Switch the background** between the topographic map and aerial imagery.
 
 Darker, wider lines mean a higher score. The score is a relative ranking of which roads are likely to flood first. It is not a forecast, a probability or a road closure list, so don't use it to decide whether a road is safe to drive.
@@ -42,7 +43,7 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 - [x] 4. Calculate road grade, terrain slope, low points and flow accumulation (10-ft grid; HAND, stream distance, likely culverts; ~11,200 road segments of ~100 m)
 - [x] 5. Build a flood susceptibility score for each road segment (terrain-based 0-100 index; weights to be tuned in validation)
 - [x] 6. Compare results against FEMA maps and past flooding (FEMA zones: AUC 0.82; FEMA gage high-water marks and July 2022 flood reports)
-- [ ] 7. Identify likely impacts, such as road closures and cut-off routes
+- [x] 7. Identify likely impacts, such as road closures and cut-off routes (road miles; population not yet counted)
 - [x] 8. Visualize the results on an interactive map (storm scenarios still to add)
 - [ ] 9. Document findings, limitations and future improvements
 
@@ -60,7 +61,8 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 │   ├── 04_roads.py            # road segments with terrain and stream attributes
 │   ├── 05_score.py            # flood susceptibility score per segment
 │   ├── 06_validate.py         # compare scores with FEMA zones, high-water marks and flood reports
-│   └── 07_map.py              # interactive web map
+│   ├── 07_map.py              # interactive web map
+│   └── 08_cutoff.py           # roads cut off when flood-prone roads close
 ├── src/floodrisk/         # Reusable functions shared by the scripts
 ├── notebooks/             # Exploration and figures
 ├── data/
@@ -69,6 +71,7 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 ├── outputs/
 │   ├── maps/              # Interactive maps
 │   ├── validation/        # Validation report (Markdown)
+│   ├── analysis/          # Cut-off road report (Markdown)
 │   └── figures/           # Static figures for the write-up
 └── docs/
     └── data_sources.md    # Where each dataset comes from and how to get it
@@ -167,6 +170,24 @@ pip install -e .
     python scripts/07_map.py --overwrite
     ```
     Writes `outputs/maps/<county>_flood_map.html` from the scores, county boundary, FEMA floodplain and flood reports. Run it again after changing the scores.
+
+11. Find cut-off roads (settings under `cutoff`), then rebuild the map to show them:
+    ```bash
+    python scripts/08_cutoff.py --overwrite
+    python scripts/07_map.py --overwrite
+    ```
+    Closes the highest-scoring segments and checks which remaining roads can still reach Jackson or leave the county on a state route. Writes [the cut-off report](outputs/analysis/breathitt_cutoff.md).
+
+    Miles of road cut off in Breathitt:
+
+    | Closed (highest scores) | Bridges and culverts stay open | Bridges and culverts can close |
+    |---|---|---|
+    | Top 1% | 13 | 33 |
+    | Top 2% | 31 | 161 |
+    | Top 5% | 94 | 418 |
+    | Top 10% | 143 | 514 |
+
+    The result depends heavily on whether crossings close, and crossing scores are the least reliable because the elevation data has no bridge decks. Treat these as what-if scenarios, not predictions.
 
 Each processing script skips outputs that already exist; pass `--overwrite` to recompute.
 

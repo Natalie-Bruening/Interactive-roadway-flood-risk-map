@@ -150,6 +150,23 @@ validation:
     Bowling Creek Rd: Bowlings Creek Rd
 
 # ---------------------------------------------------------------
+# Cut-off analysis (scripts/08_cutoff.py)
+# ---------------------------------------------------------------
+cutoff:
+  # Scenarios: close this share of segments, highest scores first
+  closure_top_pct: [1, 2, 5, 10]
+  # Scenario drawn on the map and listed in the report (one of the values above)
+  map_top_pct: 5
+  # false = in that scenario, bridge and culvert segments stay open
+  map_crossings_close: false
+  # Where people need to get to: downtown Jackson [lon, lat]
+  hub: [-83.383, 37.553]
+  # Road types that count as a way out where they reach the county line
+  exit_route_types: [KY]
+  # Cut-off areas with less road than this are not listed in the report
+  min_list_mi: 0.5
+
+# ---------------------------------------------------------------
 # Paths (relative to the repo root)
 # ---------------------------------------------------------------
 paths:
