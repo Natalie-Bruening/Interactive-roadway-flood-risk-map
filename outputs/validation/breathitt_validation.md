@@ -55,6 +55,39 @@ Non-bridge segments within 2,640 ft of each gage HWM and beside the same stream.
 | North Fork Kentucky River, 1957-01-30 | 737.1 | 50 | 153 | 41 | 59.9 | 36.5 | 49% | 0.91 | FEMA point was 24 mi away; moved to gage 03280000 |
 | North Fork Kentucky River, 2022-07-29 | 740.7 | 50 | 153 | 57 | 56.3 | 34.7 | 39% | 0.89 | FEMA point was 24 mi away; moved to gage 03280000 |
 
+## July 2022 flood reports
+
+22 of the 24 reports that name a road matched segments within 5,280 ft of the report point (from `breathitt_july2022_flood_reports.csv`, 39 reports in all). These reports were not used to tune the score.
+
+| Roads | Road miles | % of miles High+ | Median score |
+|---|---|---|---|
+| Named in a report | 28.2 | 46% | 49.3 |
+| All roads near the same reports | 89.2 | 40% | 47.3 |
+| Whole county | 680.1 | 34% | 44.8 |
+
+### By reported road
+
+| Road | Road miles | % of miles High+ | Median score |
+|---|---|---|---|
+| BELCHER FRK | 1.5 | 67% | 53.6 |
+| BOWLINGS CRK | 2.7 | 30% | 42.5 |
+| JETTS CRK | 0.9 | 78% | 57.7 |
+| JOE LITTLE FRK | 1.2 | 65% | 51.4 |
+| KY-1098 | 1.1 | 40% | 45.8 |
+| KY-1110 | 3.4 | 29% | 44.3 |
+| KY-1812 | 2.0 | 94% | 55.1 |
+| KY-205 | 3.5 | 35% | 42.1 |
+| KY-3237 | 2.3 | 42% | 48.0 |
+| KY-397 | 0.9 | 21% | 19.3 |
+| KY-476 | 3.0 | 22% | 44.2 |
+| KY-52 | 1.3 | 39% | 48.6 |
+| MORGUE FRK | 1.3 | 71% | 52.3 |
+| PUNCHEON CRK | 3.2 | 61% | 51.7 |
+
+Not matched: Canoe Rd (2 NW Canoe); Meat Scaffold Rd (Stevenson); Strong Fork Rd (Keck).
+
+Report points are rounded to 0.01 degree, so a matched stretch can include road that did not flood. Roads without a report are not known to be dry.
+
 ## Caveats
 
 - FEMA maps only streams draining about 1 sq mi or more, and most of Breathitt's SFHA is approximate Zone A; flash flooding in small hollows (a large part of the July 2022 damage) is underrepresented.

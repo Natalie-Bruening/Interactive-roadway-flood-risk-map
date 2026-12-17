@@ -2,7 +2,26 @@
 
 A geospatial analysis pipeline that integrates LiDAR-derived terrain data with precipitation-frequency estimates to assess flood susceptibility across Kentucky road networks.
 
-**Status:** In development
+**Status:** In development. The Breathitt County pilot has road scores, validation against FEMA maps and past floods, and an interactive map. Cut-off route analysis is next.
+
+## Interactive Map
+
+The map is in [`outputs/maps/breathitt_flood_map.html`](outputs/maps/breathitt_flood_map.html). You don't need Python or any GIS software to use it.
+
+**Open it**
+
+1. On GitHub, open the file and click **Download raw file** (GitHub doesn't display it as a map). If you cloned the repository, you already have it.
+2. Double-click the downloaded file to open it in a web browser. You need an internet connection.
+
+**Use it**
+
+- **Zoom and pan** with the mouse wheel and by dragging.
+- **Hover over a road** to see its name, score (0-100), class and biggest factor.
+- **Click a black dot** to read the July 2022 flood reports at that location. Dot locations are approximate.
+- **Use the checkboxes** (top right) to show or hide each score class, the flood reports and the FEMA 100-year floodplain. To see only the most susceptible roads, leave just High and Very high checked.
+- **Switch the background** between the topographic map and aerial imagery.
+
+Darker, wider lines mean a higher score. The score is a relative ranking of which roads are likely to flood first. It is not a forecast, a probability or a road closure list, so don't use it to decide whether a road is safe to drive.
 
 ## Data Sources
 
@@ -12,18 +31,19 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 | Rainfall | NOAA Atlas 14 precipitation-frequency estimates | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
 | Roads | Kentucky Transportation Cabinet (KYTC) "All Roads" centerlines | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
 | Streams | NHDPlus HR / USGS hydrography (HU-4 0510) | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
-| Validation | FEMA flood hazard maps (NFHL) and past flood events | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
+| Validation | FEMA flood hazard maps (NFHL) and FEMA gage high-water marks | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
+| Validation | July 2022 flood reports from the [NWS Jackson storm summary](https://www.weather.gov/jkl/July2022Flooding) | Included: `data/raw/events/breathitt_july2022_flood_reports.csv` |
 
 ## Project Steps
 
 - [x] 1. Select a pilot county and define the study area (Breathitt County, ~495 sq mi)
-- [ ] 2. Collect elevation, road, stream and rainfall data (done: 651 KyFromAbove 5-ft DEM tiles, KYTC roads, NHDPlus HR; rainfall pending)
+- [x] 2. Collect elevation, road, stream and rainfall data (done: 651 KyFromAbove 5-ft DEM tiles, KYTC roads, NHDPlus HR, NOAA Atlas 14 24-hour rainfall)
 - [x] 3. Clean the data and align coordinate systems and units
 - [x] 4. Calculate road grade, terrain slope, low points and flow accumulation (10-ft grid; HAND, stream distance, likely culverts; ~11,200 road segments of ~100 m)
 - [x] 5. Build a flood susceptibility score for each road segment (terrain-based 0-100 index; weights to be tuned in validation)
-- [ ] 6. Compare results against FEMA maps and past flooding (FEMA zones and gage high-water marks done: AUC 0.82; USGS July 2022 high-water marks pending)
+- [x] 6. Compare results against FEMA maps and past flooding (FEMA zones: AUC 0.82; FEMA gage high-water marks and July 2022 flood reports)
 - [ ] 7. Identify likely impacts, such as road closures and cut-off routes
-- [ ] 8. Visualize the results on an interactive map
+- [x] 8. Visualize the results on an interactive map (storm scenarios still to add)
 - [ ] 9. Document findings, limitations and future improvements
 
 ## Repository Layout
@@ -39,7 +59,8 @@ A geospatial analysis pipeline that integrates LiDAR-derived terrain data with p
 │   ├── 03_terrain.py          # slope, streams, HAND, stream distance, sinks, culverts
 │   ├── 04_roads.py            # road segments with terrain and stream attributes
 │   ├── 05_score.py            # flood susceptibility score per segment
-│   └── 06_validate.py         # compare scores with FEMA flood zones and high-water marks
+│   ├── 06_validate.py         # compare scores with FEMA zones, high-water marks and flood reports
+│   └── 07_map.py              # interactive web map
 ├── src/floodrisk/         # Reusable functions shared by the scripts
 ├── notebooks/             # Exploration and figures
 ├── data/
@@ -117,7 +138,7 @@ pip install -e .
    | Flatness | 0.05 | Terrain slope: ≤ 2% → 1, ≥ 15% → 0 |
 
    Outputs `data/processed/<county>_road_scores.gpkg` with the factor values, `score`, `score_class` (Very low … Very high), `score_pctile` and `top_factor`. Classes: Very low < 20 ≤ Low < 40 ≤ Moderate < 50 ≤ High < 80 ≤ Very high. Weights and the High break were tuned once against FEMA (see the next step); Breathitt: 235 of 680 road miles High or Very high, led by KY-30, KY-1098, KY-542 and KY-15.
-9. Validate against FEMA (settings under `validation`):
+9. Validate against FEMA and past floods (settings under `validation`):
    ```bash
    python scripts/06_validate.py
    ```
@@ -131,6 +152,22 @@ pip install -e .
    | Floodplain road miles rated High/Very high | 70% (first weights: 28%) |
    | Roads below the Jackson high-water marks (1939, 1957, July 2022) vs roads above, AUC | 0.89–0.91 |
 
+   It also matches the roads named in the July 2022 flood reports to road segments (within 1 mile of each report point) and compares their scores with other roads. These reports were not used to tune the score.
+
+   | Roads | Miles rated High/Very high | Median score |
+   |---|---|---|
+   | Named in a flood report | 46% | 49.3 |
+   | All roads near the same reports | 40% | 47.3 |
+   | Whole county | 34% | 44.8 |
+
+   This is modest support for the score: much of the difference from the county comes from where the reports are. The full results are in [the validation report](outputs/validation/breathitt_validation.md).
+
+10. Build the interactive map:
+    ```bash
+    python scripts/07_map.py --overwrite
+    ```
+    Writes `outputs/maps/<county>_flood_map.html` from the scores, county boundary, FEMA floodplain and flood reports. Run it again after changing the scores.
+
 Each processing script skips outputs that already exist; pass `--overwrite` to recompute.
 
 ## Coordinate Reference System
@@ -143,7 +180,7 @@ All layers are reprojected to **EPSG:3089** (NAD83 / Kentucky Single Zone, US su
 - For the same reason, road segments on bridges sample the stream bed: their HAND is ~0 and their grade spikes. These segments are flagged (`crosses_stream`) rather than corrected; bridge data would fix this.
 - DEM flow accumulation only counts area inside the county grid, so it understates drainage area for rivers that enter from upstream (the North Fork Kentucky River). NHDPlus HR drainage areas are used for those streams.
 - The HAND stream network is currently derived from the DEM (≥ 100 acres) rather than burned in from NHDPlus HR.
-- The susceptibility score is a relative, terrain-based index (which roads flood first), not a flood probability or depth. Weights were tuned against FEMA flood zones, which only map larger streams (mostly approximate Zone A in Breathitt), so small-hollow flash flooding is underweighted in that check; USGS July 2022 high-water marks are needed for an independent test. High/Very high covers about a third of road miles, so use `score_pctile` to rank the worst roads. Rainfall is not yet a factor.
+- The susceptibility score is a relative, terrain-based index (which roads flood first), not a flood probability or depth. Weights were tuned against FEMA flood zones, which only map larger streams (mostly approximate Zone A in Breathitt), so small-hollow flash flooding is underweighted in that check; The July 2022 flood reports give an independent but rough check: locations are approximate, roads without a report are not known to be dry, and the sample is small. The USGS July 2022 high-water marks reviewed for this project are all outside Breathitt (Knott, Letcher and Perry counties). High/Very high covers about a third of road miles, so use `score_pctile` to rank the worst roads. Rainfall is not yet a factor.
 - FEMA's two most recent Jackson gage high-water marks (1957, July 2022) are digitized ~24 mi from the gage; `06_validate.py` moves them back to the gage location.
 - Reclaimed surface-mined land on the east/southeast side of the county drains differently from natural slopes.
 - NOAA Atlas 14 values vary gradually in space, so within a single county, terrain drives most of the difference in susceptibility between road segments.

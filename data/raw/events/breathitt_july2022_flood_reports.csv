@@ -1,0 +1,40 @@
+date,time_local,event_type,location,latitude,longitude,reporter,roads,description,source_url
+2022-07-27,22:12,Flash Flood,1 ENE Sewell,37.63,-83.38,Public,Morgue Fork,Flood water surrounding vehicles,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,22:20,Flash Flood,1 NE Sewell,37.64,-83.38,Trained Spotter,Morgue Fork,Water over road,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,22:58,Flash Flood,Keck,37.61,-83.36,Public,Strong Fork Rd; KY-1812,Water around a home,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:00,Flash Flood,2 NE Guerrant,37.52,-83.47,Trained Spotter,Puncheon Creek; Belcher Fork,Water and debris over roads,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:01,Flash Flood,2 S Elkatawa,37.53,-83.42,Public,Belcher Fork Rd,Water over road near KY-30,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:01,Flash Flood,1 ENE Guerrant,37.51,-83.48,Public,Puncheon Creek Rd,Water over road,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:08,Debris Flow,1 SSE Chenowee,37.53,-83.47,Public,Puncheon Creek Rd,Debris flow and flash flooding,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:15,Flash Flood,1 S Paxton,37.66,-83.41,Public,KY-205,Flash flooding in the Vancleve area,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:20,Flash Flood,Stevenson,37.59,-83.26,Public,Meat Scaffold Rd,Water inside two homes,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:48,Flash Flood,1 NW Beech,37.38,-83.45,Public,Bowling Creek Rd,Bridge washed out near Altro,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:50,Flash Flood,1 SSW Barwick,37.36,-83.37,Public,,Flash flooding,https://www.weather.gov/jkl/July2022Flooding
+2022-07-27,23:56,Flash Flood,1 NW Beech,37.38,-83.45,Trained Spotter,Bowling Creek Rd,Water over road and at a bridge,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,00:07,Flash Flood,1 WNW Beech,37.37,-83.44,Public,Bowling Creek Rd,Considerable flooding near the Perry County line,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,00:13,Flash Flood,1 ENE Simpson,37.67,-83.35,Public,KY-205,Water over road in several places,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,00:15,Flash Flood,Canoe,37.45,-83.45,Public,Joe Little Fork Rd,Culverts washed out,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,00:36,Flash Flood,Bush Branch,37.37,-83.39,Public,,Destructive flooding at Altro Church of God,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,00:49,Flash Flood,Jetts Creek,37.50,-83.55,Public,Jetts Creek Rd,Road washing out,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,01:10,Flash Flood,Canoe,37.45,-83.45,Trained Spotter,Joe Little Fork Rd,Culverts washed out and road destroyed,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,04:08,Flash Flood,Canoe,37.45,-83.45,Public,Joe Little Fork Rd,Second flash flood,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,04:36,Flash Flood,Jetts Creek,37.50,-83.55,Public,Jetts Creek Rd,Flash flooding along road,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,07:00,Flash Flood,1 WNW Hardshell,37.46,-83.27,Public,,Two homes flooded on Troublesome Creek,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,09:53,Flood,1 W Jackson,37.56,-83.39,Public,,Kiwanis Park flooded by North Fork,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,10:16,Flood,Canoe,37.45,-83.45,Public,Joe Little Fork Rd; KY-3237,Church and home flooded,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,11:00,Flood,1 W Hardshell,37.46,-83.26,Public,,School surrounded by Troublesome Creek,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,11:19,Flood,1 W Jackson,37.56,-83.40,Public,,Douthitt Park ball field flooded,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,11:26,Flood,Lost Creek,37.48,-83.32,Public,,Church flooded by Troublesome Creek,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,12:21,Flood,1 NNE Howard Creek,37.48,-83.37,Public,KY-397; KY-1110,Intersection flooded by North Fork,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,12:40,Flood,Flintville,37.48,-83.30,Public,KY-476,Homes flooded by Troublesome Creek,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,13:26,Flood,Lost Creek,37.48,-83.32,Public,,Homes and school campus flooded,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,14:00,Flood,2 NW Canoe,37.47,-83.47,Public,Canoe Rd,Road flooded by Middle Fork,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,15:00,Flood,1 NNE Howard Creek,37.48,-83.37,Public,,Electric substation flooded,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,15:36,Flood,Quicksand,37.54,-83.35,Public,KY-1098,KY-1098 submerged at KY-15,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,15:38,Flood,1 SSW Jackson,37.55,-83.38,Public,,South Jackson flooded,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,17:00,Flood,1 W Jackson,37.56,-83.39,Public,,Trailer park beginning to flood,https://www.weather.gov/jkl/July2022Flooding
+2022-07-28,17:11,Flood,1 S Fivemile,37.57,-83.40,Public,,Horse barn submerged to roof at Wolverine,https://www.weather.gov/jkl/July2022Flooding
+2022-07-29,08:10,Flood,Jackson,37.55,-83.39,Public,,Widespread downtown flooding,https://www.weather.gov/jkl/July2022Flooding
+2022-07-29,09:11,Flood,Elkatawa,37.56,-83.42,Public,KY-52,Road flooded near church,https://www.weather.gov/jkl/July2022Flooding
+2022-07-29,10:25,Flood,1 WNW Jackson,37.57,-83.40,Public,,Stores flooded by North Fork,https://www.weather.gov/jkl/July2022Flooding
+2022-07-29,10:47,Flood,1 W Jackson,37.56,-83.39,Public,,Trailer park flooded,https://www.weather.gov/jkl/July2022Flooding

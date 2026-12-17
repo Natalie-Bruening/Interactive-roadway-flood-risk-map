@@ -140,6 +140,14 @@ validation:
   # stream, are compared with the HWM elevation. Keep it short: the water surface slopes downstream
   # (~1-2 ft per mile on the North Fork), so farther away the HWM elevation no longer applies.
   hwm_radius_ft: 2640
+  # Flood report check: roads named in storm reports (CSV; leave empty to skip)
+  flood_reports: data/raw/events/breathitt_july2022_flood_reports.csv
+  # A named road counts as reported within this distance of the report point. Points are rounded
+  # to 0.01 degree and often describe a place a mile or so from a town.
+  report_radius_ft: 5280
+  # Names in the reports that KYTC spells differently
+  road_aliases:
+    Bowling Creek Rd: Bowlings Creek Rd
 
 # ---------------------------------------------------------------
 # Paths (relative to the repo root)
