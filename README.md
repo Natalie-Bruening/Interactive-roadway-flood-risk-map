@@ -1,8 +1,19 @@
-# Resilient-transportation-flood-risk-map-KY
+# Interactive roadway flood risk map KY
 
-A geospatial analysis pipeline that integrates LiDAR-derived terrain data with precipitation-frequency estimates to assess flood susceptibility across Kentucky road networks.
+A geospatial analysis pipeline that combines LiDAR-derived terrain with stream data to score flood susceptibility for every road segment in a Kentucky county, checks the scores against FEMA flood maps and the July 2022 flood, and publishes the results as an interactive web map.
 
-**Status:** In development. The Breathitt County pilot has road scores, validation against FEMA maps and past floods, an interactive map and a first cut-off road analysis. The write-up is next.
+**Status:** Complete for the Breathitt County pilot. The pipeline runs from data download to map, the scores are validated, a cut-off road analysis is done, and the findings are written up in the [pilot report](https://claude.ai/artifact/VhdPpkM8bcmCHeW8c2V9te). Optional bridge handling is built in but has not yet been applied to the published results (see Limitations).
+
+![Breathitt County roads colored by flood susceptibility, with the FEMA floodplain, July 2022 flood reports and cut-off roads](outputs/figures/breathitt_flood_map_overview.png)
+
+*Breathitt County road flood susceptibility. Drawn from the project data; the interactive map shows the same layers.*
+
+## Key Results (Breathitt County, 680 road miles)
+
+- Of 680 road miles, 235 are rated High or Very high, led by KY-30, KY-1098, KY-542 and KY-15.
+- The score separates FEMA floodplain roads from the rest with an AUC of 0.82, and 70% of floodplain road miles are rated High or Very high.
+- Roads below the Jackson high-water marks (1939, 1957, July 2022) rank above roads higher up, with an AUC of 0.89 to 0.91.
+- Closing the top 5% of segments cuts off 94 road miles if bridges and culverts stay open, and 418 miles if they can close. Crossing scores are the least reliable part of the model.
 
 ## Interactive Map
 
@@ -32,6 +43,7 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 | Rainfall | NOAA Atlas 14 precipitation-frequency estimates | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
 | Roads | Kentucky Transportation Cabinet (KYTC) "All Roads" centerlines | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
 | Streams | NHDPlus HR / USGS hydrography (HU-4 0510) | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
+| Bridges | National Bridge Inventory (manual) and OpenStreetMap (scripted) | `scripts/04a_get_bridges.py`, see [docs/data_sources.md](docs/data_sources.md) |
 | Validation | FEMA flood hazard maps (NFHL) and FEMA gage high-water marks | Manual download, see [docs/data_sources.md](docs/data_sources.md) |
 | Validation | July 2022 flood reports from the [NWS Jackson storm summary](https://www.weather.gov/jkl/July2022Flooding) | Included: `data/raw/events/breathitt_july2022_flood_reports.csv` |
 
@@ -41,11 +53,11 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 - [x] 2. Collect elevation, road, stream and rainfall data (done: 651 KyFromAbove 5-ft DEM tiles, KYTC roads, NHDPlus HR, NOAA Atlas 14 24-hour rainfall)
 - [x] 3. Clean the data and align coordinate systems and units
 - [x] 4. Calculate road grade, terrain slope, low points and flow accumulation (10-ft grid; HAND, stream distance, likely culverts; ~11,200 road segments of ~100 m)
-- [x] 5. Build a flood susceptibility score for each road segment (terrain-based 0-100 index; weights to be tuned in validation)
+- [x] 5. Build a flood susceptibility score for each road segment (terrain-based 0-100 index; weights tuned in validation)
 - [x] 6. Compare results against FEMA maps and past flooding (FEMA zones: AUC 0.82; FEMA gage high-water marks and July 2022 flood reports)
 - [x] 7. Identify likely impacts, such as road closures and cut-off routes (road miles; population not yet counted)
-- [x] 8. Visualize the results on an interactive map (storm scenarios still to add)
-- [ ] 9. Document findings, limitations and future improvements
+- [x] 8. Visualize the results on an interactive map
+- [x] 9. Document findings, limitations and future improvements (see the [pilot report](https://claude.ai/artifact/VhdPpkM8bcmCHeW8c2V9te))
 
 ## Repository Layout
 
@@ -59,6 +71,7 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 │   ├── 02_prepare_dem.py      # clip, breach, flow direction/accumulation
 │   ├── 03_terrain.py          # slope, streams, HAND, stream distance, sinks, culverts
 │   ├── 04_roads.py            # road segments with terrain and stream attributes
+│   ├── 04a_get_bridges.py     # OpenStreetMap bridge lines (NBI is a manual download)
 │   ├── 05_score.py            # flood susceptibility score per segment
 │   ├── 06_validate.py         # compare scores with FEMA zones, high-water marks and flood reports
 │   ├── 07_map.py              # interactive web map
@@ -125,6 +138,8 @@ pip install -e .
    ```
    Splits roads into ~100 m segments and attaches road grade, HAND, slope, stream distance, depression depth, local drainage area, NHDPlus stream crossings and drainage areas, and nearby likely culverts. Outputs `data/processed/<county>_road_segments.gpkg` and `<county>_nhd_flowlines.gpkg`.
 
+   Bridges (optional but recommended): the elevation data has no bridge decks, so bridge segments sample the stream bed. Download the NBI (see [docs/data_sources.md](docs/data_sources.md), section 8) and run `python scripts/04a_get_bridges.py` for OpenStreetMap bridges. Scoring (step 8, below) then matches them to the road segments.
+
 8. Score each road segment (weights and breakpoints under `score`):
    ```bash
    python scripts/05_score.py
@@ -139,6 +154,8 @@ pip install -e .
    | Crossing | 0.10 | Road crosses an NHDPlus stream or a likely culvert |
    | Depression | 0.10 | Closed low spot 0–3 ft deep |
    | Flatness | 0.05 | Terrain slope: ≤ 2% → 1, ≥ 15% → 0 |
+
+   Bridge segments (from `bridges.sources`) use the HAND of the road approaches instead of the stream bed under the deck, and a `crossing` factor of 0.5 instead of 1 (`score.bridges`; not fitted, a judgement call). With no bridge files the scores are the same as before. After adding bridge files, rerun with `--overwrite` and compare the new validation report with the old one.
 
    Outputs `data/processed/<county>_road_scores.gpkg` with the factor values, `score`, `score_class` (Very low … Very high), `score_pctile` and `top_factor`. Classes: Very low < 20 ≤ Low < 40 ≤ Moderate < 50 ≤ High < 80 ≤ Very high. Weights and the High break were tuned once against FEMA (see the next step); Breathitt: 235 of 680 road miles High or Very high, led by KY-30, KY-1098, KY-542 and KY-15.
 9. Validate against FEMA and past floods (settings under `validation`):
@@ -176,7 +193,7 @@ pip install -e .
     python scripts/08_cutoff.py --overwrite
     python scripts/07_map.py --overwrite
     ```
-    Closes the highest-scoring segments and checks which remaining roads can still reach Jackson or leave the county on a state route. Writes [the cut-off report](outputs/analysis/breathitt_cutoff.md).
+    Closes the highest-scoring segments and checks which remaining roads can still reach Jackson or leave the county on a state route. With bridge data there is a third scenario, "bridges follow approaches": culverts close by their own score, and a bridge closes only if the road beside it closes. Writes [the cut-off report](outputs/analysis/breathitt_cutoff.md).
 
     Miles of road cut off in Breathitt:
 
@@ -195,14 +212,21 @@ Each processing script skips outputs that already exist; pass `--overwrite` to r
 
 All layers are reprojected to **EPSG:3089** (NAD83 / Kentucky Single Zone, US survey feet), the native CRS of KyFromAbove data. Elevations and distances are therefore in **feet**.
 
-## Limitations (running list)
+## Limitations
 
-- LiDAR bare-earth DEMs do not represent culverts or bridges, so road embankments behave like dams in flow routing. The DEM must be breached or have streams burned in before flow accumulation is computed.
-- For the same reason, road segments on bridges sample the stream bed: their HAND is ~0 and their grade spikes. These segments are flagged (`crosses_stream`) rather than corrected; bridge data would fix this.
-- DEM flow accumulation only counts area inside the county grid, so it understates drainage area for rivers that enter from upstream (the North Fork Kentucky River). NHDPlus HR drainage areas are used for those streams.
-- The HAND stream network is currently derived from the DEM (≥ 100 acres) rather than burned in from NHDPlus HR.
-- The susceptibility score is a relative, terrain-based index (which roads flood first), not a flood probability or depth. Weights were tuned against FEMA flood zones, which only map larger streams (mostly approximate Zone A in Breathitt), so small-hollow flash flooding is underweighted in that check; The July 2022 flood reports give an independent but rough check: locations are approximate, roads without a report are not known to be dry, and the sample is small. The USGS July 2022 high-water marks reviewed for this project are all outside Breathitt (Knott, Letcher and Perry counties). High/Very high covers about a third of road miles, so use `score_pctile` to rank the worst roads. Rainfall is not yet a factor.
-- FEMA's two most recent Jackson gage high-water marks (1957, July 2022) are digitized ~24 mi from the gage; `06_validate.py` moves them back to the gage location.
-- Reclaimed surface-mined land on the east/southeast side of the county drains differently from natural slopes.
-- NOAA Atlas 14 values vary gradually in space, so within a single county, terrain drives most of the difference in susceptibility between road segments.
-- NOAA Atlas 14 assumes a stationary climate. NOAA Atlas 15, which accounts for climate trends, is in development and is a planned future improvement.
+- The score is a relative, terrain-based index of which roads flood first, not a flood probability, depth or closure list. High and Very high cover about a third of road miles, so use `score_pctile` to rank the worst roads. Rainfall is not a factor.
+- Weights were tuned against FEMA flood zones, which map only larger streams, so the 0.82 AUC is not an independent result and small-hollow flash flooding is underweighted. The July 2022 flood reports are an independent but rough check: locations are approximate, roads without a report are not known to be dry, and the sample is small. The USGS July 2022 high-water marks reviewed are all outside Breathitt.
+- LiDAR bare-earth DEMs do not represent culverts or bridges, so road embankments act like dams in flow routing (the DEM is breached before flow accumulation) and bridge segments sample the stream bed. Bridge handling (`is_bridge`, `approach_hand_ft`) is implemented and tested on synthetic data, but the published scores, validation and cut-off numbers were produced without bridge data. To apply it, add the bridge files, rerun steps 8 to 11 with `--overwrite` and compare the new reports with the old ones. The NBI lists only structures over 20 ft, and OpenStreetMap is only as complete as local mapping.
+- DEM flow accumulation counts only area inside the county grid, so it understates drainage area for rivers entering from upstream (the North Fork Kentucky River). NHDPlus HR drainage areas are used for those streams, but the HAND stream network is derived from the DEM (100 acres or more) rather than burned in from NHDPlus.
+- FEMA's two most recent Jackson gage high-water marks (1957, July 2022) are digitized about 24 mi from the gage; `06_validate.py` moves them back to the gage location.
+- Reclaimed surface-mined land on the east and southeast side of the county drains differently from natural slopes.
+- NOAA Atlas 14 varies little within a county, so terrain drives the differences between segments. It assumes a stationary climate; Atlas 15 is in development.
+- The cut-off analysis counts road miles, not people or homes.
+
+## Future Work
+
+1. Test on Perry County with the weights frozen, using USGS July 2022 high-water marks there.
+2. Apply the bridge data and re-validate.
+3. Count people and homes cut off.
+4. Add rainfall scenarios from Atlas 14, and Atlas 15 when released.
+5. Burn NHDPlus streams into the HAND calculation.

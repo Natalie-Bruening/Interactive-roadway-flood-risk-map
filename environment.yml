@@ -13,6 +13,8 @@ dependencies:
   - pyogrio
   # Hydrology / terrain analysis (breaching, flow accumulation, HAND)
   - whitebox
+  # Bridge locations from OpenStreetMap (scripts/04a_get_bridges.py)
+  - osmnx
   # Data and plotting
   - numpy
   - pandas

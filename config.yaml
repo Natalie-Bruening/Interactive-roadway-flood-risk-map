@@ -94,6 +94,21 @@ roads:
   major_stream_min_sqmi: 10
 
 # ---------------------------------------------------------------
+# Bridges (scripts/04a_get_bridges.py, used by 05_score.py and 08_cutoff.py)
+# ---------------------------------------------------------------
+# Files that list bridge locations. Missing files are skipped; with none, scores are unchanged.
+# Each bridge is matched to the nearest road segment that crosses an NHDPlus stream, within
+# search_ft. NBI positions are rounded and often off by tens of feet; OSM lines are accurate.
+bridges:
+  sources:
+    - name: nbi
+      path: data/raw/bridges/nbi_ky.gpkg      # manual download, see docs/data_sources.md
+      search_ft: 150
+    - name: osm
+      path: data/raw/bridges/osm_bridges.gpkg # scripts/04a_get_bridges.py
+      search_ft: 50
+
+# ---------------------------------------------------------------
 # Flood susceptibility score (scripts/05_score.py)
 # ---------------------------------------------------------------
 # Each factor is scaled to 0 (no concern) .. 1 (high concern) with a linear ramp between the two
@@ -124,6 +139,13 @@ score:
   sink_depth_ft: [0, 3]
   # Mean terrain slope under the road (%): <= 2 -> 1, >= 15 -> 0
   slope_pct: [2, 15]
+  # Bridge segments (see `bridges`): the DEM has no deck, so HAND under a bridge is the stream bed.
+  bridges:
+    # Use the HAND of the road approaches (adjacent segments, same road) instead
+    approach_hand: true
+    # `crossing` factor for a bridge (a culvert or unmatched crossing stays 1). A judgement call,
+    # not fitted: bridges still wash out and clog, but less often than culverts overtop.
+    crossing_factor: 0.5
   # Score class breaks (0-100): Very low < 20 <= Low < 40 <= Moderate < 50 <= High < 80 <= Very high
   class_breaks: [20, 40, 50, 80]
 

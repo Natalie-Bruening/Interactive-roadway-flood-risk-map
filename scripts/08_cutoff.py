@@ -12,7 +12,9 @@ classed by where it can still drive to:
     no_link      not connected even with every road open (not counted as cut off)
 
 The scenarios are "what if the worst N% of roads are closed", not particular storms. Each is run
-with bridge and culvert segments allowed to close, and again with them held open.
+with bridge and culvert segments allowed to close, and again with them held open. When bridge
+data is in the scores (05_score.py), a third run closes culverts by their own score but closes a
+bridge only if the road approaching it is closed.
 
 Input:  data/processed/<county>_road_scores.gpkg   (from 05_score.py)
 Output: data/processed/<county>_road_cutoff.gpkg   (layer "segments"; status columns per scenario)
@@ -165,27 +167,33 @@ def analyze(cfg, scores: Path, out_gpkg: Path, report: Path) -> None:
     # Every scenario is run twice. Bridges and culverts often score high partly because the
     # elevation data has no bridge decks, and they decide much of the result.
     crossing = net["is_crossing"].astype(bool).to_numpy()
+    has_bridges = "is_bridge" in net and bool(net["is_bridge"].any())
+    bridge = net["is_bridge"].astype(bool).to_numpy() if has_bridges else np.zeros(len(net), bool)
+    modes = ["close", "open"] + (["approach"] if has_bridges else [])
+    suffixes = {"close": "", "open": "_crossings_open", "approach": "_bridges_by_approach"}
+    labels = {"close": "can close", "open": "stay open",
+              "approach": "bridges follow approaches, culverts by score"}
     map_pct = float(c.get("map_top_pct", 5))
-    map_crossings = bool(c.get("map_crossings_close", False))
+    map_mode = "close" if bool(c.get("map_crossings_close", False)) else "open"
     summary, detail = [], []
     for pct in pcts:
-        cut_miles = {}
-        for crossings_close in (True, False):
+        for mode in modes:
             open_ = (net["score_pctile"] <= 100 - pct).to_numpy()
-            if not crossings_close:
+            if mode == "open":
                 open_ = open_ | crossing
+            elif mode == "approach":
+                approach_open = (net["approach_pctile"].fillna(net["score_pctile"]) <= 100 - pct).to_numpy()
+                open_ = np.where(bridge, approach_open, open_)
             status, group = classify(net, len(nodes), open_, hub, exits)
             status[no_link & open_] = "no_link"
-            suffix = "" if crossings_close else "_crossings_open"
-            net[f"status_top{pct:g}{suffix}"] = status
+            net[f"status_top{pct:g}{suffixes[mode]}"] = status
             total = lambda s: round(mi[status == s].sum(), 1)
-            cut_miles[crossings_close] = total("cut_off")
             summary.append({"Closed (highest scores)": f"top {pct:g}%",
-                            "Bridges and culverts": "can close" if crossings_close else "stay open",
+                            "Bridges and culverts": labels[mode],
                             "Closed mi": total("closed"), "Still reach Jackson (mi)": total("connected"),
                             "Can only leave county (mi)": total("out_only"), "Cut off (mi)": total("cut_off")})
 
-            if pct != map_pct or crossings_close != map_crossings:
+            if pct != map_pct or mode != map_mode:
                 continue
             closed = net[~open_]
             rows = []
@@ -199,7 +207,7 @@ def analyze(cfg, scores: Path, out_gpkg: Path, report: Path) -> None:
                 rows.append({"Cut-off roads": road_names(part), "Miles": round(miles, 1),
                              "Closed next to it": road_names(touching, 2)})
             rows.sort(key=lambda r: -r["Miles"])
-            how = "can close" if crossings_close else "stay open"
+            how = labels[mode]
             detail += [f"## Cut-off areas: top {pct:g}% closed, bridges and culverts {how}", "",
                        f"{len(rows)} areas with at least {min_mi:g} mi of road; largest 15:", "",
                        md_table(pd.DataFrame(rows[:15])) if rows else "None.", ""]
@@ -217,6 +225,10 @@ def analyze(cfg, scores: Path, out_gpkg: Path, report: Path) -> None:
              "- These are what-if closures by score rank, not a forecast of any storm.",
              "- A high score does not mean a road will close. Bridges can score high because the "
              "elevation data has no bridge decks, and one wrong closure can isolate a whole valley.",
+             "- Bridge locations come from the files in `bridges.sources`. Bridge files may miss short "
+             "spans and small culverts, which are then scored as ordinary crossings. 'Bridges follow "
+             "approaches' assumes a bridge survives unless the road on either side of it closes; "
+             "it ignores scour and washout of the bridge itself.",
              "- Miles of road, not people or homes: no population or address data is used yet.",
              "- Only roads inside the county are used. A route that leaves the county and comes back "
              "in is not followed, and the roads beyond the county line may also be flooded.",

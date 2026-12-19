@@ -6,13 +6,21 @@ Output: data/processed/<county>_road_scores.gpkg     (layer "segments")
         All segment columns, plus:
           f_low_lying, f_stream_size, f_stream_proximity, f_crossing, f_depression, f_flatness
                        each factor scaled 0 (no concern) .. 1 (high concern)
-          is_crossing  road crosses an NHDPlus stream or a likely culvert
+          is_crossing  road crosses an NHDPlus stream, a likely culvert or a bridge
+          is_bridge    a bridge from bridges.sources (config.yaml) is on the segment
+          approach_hand_ft  lowest HAND of the adjacent non-crossing segments (bridges only)
+          approach_pctile   highest score percentile of the adjacent non-crossing segments
           hand_used_ft HAND value the low_lying factor used
           da_used_sqmi drainage area the stream_size factor used
           score        weighted sum of the factors, 0-100
           score_class  Very low / Low / Moderate / High / Very high (score.class_breaks)
           score_pctile percentile rank of the score among the county's segments (0-100)
           top_factor   factor contributing most to the score
+
+Bridges: the DEM has no bridge decks, so a bridge segment's own HAND is the stream bed. When
+bridge files are configured, bridge segments use the HAND of the road approaches instead and a
+smaller `crossing` factor (score.bridges); culverts and unmatched crossings are scored as before.
+With no bridge files the scores are unchanged.
 
 The score is a relative, terrain-based susceptibility index: which roads in the county are
 most likely to flood in a given storm, not a probability or a depth. Rainfall (NOAA Atlas 14)
@@ -35,6 +43,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from floodrisk.bridges import add_bridge_columns, adjacent_pairs, neighbour_stat
 from floodrisk.config import load_config
 from floodrisk.pipeline import rel, run_step
 
@@ -60,8 +69,14 @@ def compute_factors(seg: gpd.GeoDataFrame, sc: dict) -> pd.DataFrame:
 
     # Crossings: HAND is ~0 right at a bridge (no deck in the DEM) or culvert (breach cut through
     # the embankment), so use the segment's mean HAND there and the minimum elsewhere.
-    is_crossing = seg["crosses_stream"].astype(bool) | (seg["n_culverts"] > 0)
+    is_bridge = seg["is_bridge"].astype(bool) if "is_bridge" in seg else pd.Series(False, index=seg.index)
+    is_crossing = seg["crosses_stream"].astype(bool) | (seg["n_culverts"] > 0) | is_bridge
     hand = seg["hand_min_ft"].where(~is_crossing, seg["hand_mean_ft"])
+    bc = sc.get("bridges", {})
+    if is_bridge.any() and bc.get("approach_hand", True):
+        # The deck is about as high as the road beside it, not the stream bed under it
+        approach = seg["approach_hand_ft"]
+        hand = hand.where(~is_bridge | approach.isna(), approach)
     lo, hi = sc.get("hand_ft", [0, 30])
     f["low_lying"] = 1 - ramp(hand, lo, hi)
 
@@ -81,7 +96,8 @@ def compute_factors(seg: gpd.GeoDataFrame, sc: dict) -> pd.DataFrame:
     lo, hi = sc.get("stream_dist_ft", [0, 1000])
     f["stream_proximity"] = 1 - ramp(seg["nearest_stream_ft"], lo, hi)
 
-    f["crossing"] = is_crossing.astype(float)
+    # Bridges still carry scour and debris risk, but less than a culvert that can plug and overtop
+    f["crossing"] = is_crossing.astype(float).where(~is_bridge, float(bc.get("crossing_factor", 0.5)))
 
     lo, hi = sc.get("sink_depth_ft", [0, 3])
     f["depression"] = ramp(seg["sink_depth_max_ft"].fillna(0), lo, hi)
@@ -96,6 +112,7 @@ def compute_factors(seg: gpd.GeoDataFrame, sc: dict) -> pd.DataFrame:
     f["flatness"] = 1 - ramp(slope_pct, lo, hi)
 
     f["is_crossing"] = is_crossing
+    f["is_bridge"] = is_bridge
     f["hand_used_ft"] = hand
     f["da_used_sqmi"] = da
     return f
@@ -111,8 +128,9 @@ def combine(f: pd.DataFrame, weights: dict[str, float]) -> pd.Series:
     return (vals.fillna(0).mul(w, axis=1).sum(axis=1) / wmat.sum(axis=1)) * 100
 
 
-def score_segments(seg_path: Path, output: Path, sc: dict) -> None:
+def score_segments(cfg, seg_path: Path, output: Path, sc: dict) -> None:
     seg = gpd.read_file(seg_path, layer="segments")
+    seg = add_bridge_columns(seg, cfg)
     f = compute_factors(seg, sc)
     score = combine(f, sc.get("weights", {}))
 
@@ -128,12 +146,16 @@ def score_segments(seg_path: Path, output: Path, sc: dict) -> None:
     for k in FACTORS:
         out[f"f_{k}"] = f[k].round(3)
     out["is_crossing"] = f["is_crossing"]
+    out["is_bridge"] = f["is_bridge"]
     out["hand_used_ft"] = f["hand_used_ft"].round(2)
     out["da_used_sqmi"] = f["da_used_sqmi"].round(3)
     out["score"] = score.round(1)
     out["score_class"] = pd.cut(score, bins=bins, labels=CLASS_LABELS, right=False).astype(str)
     out["score_pctile"] = (score.rank(pct=True) * 100).round(1)
     out["top_factor"] = contrib.idxmax(axis=1).where(contrib.max(axis=1) > 0, "none")
+    # How the roads beside each segment scored: 08_cutoff.py closes a bridge only if these close
+    out["approach_pctile"] = neighbour_stat(out, out["score_pctile"], ~out["is_crossing"], "max",
+                                            adjacent_pairs(out)).round(1)
     out.to_file(output, driver="GPKG", layer="segments")
 
 
@@ -160,6 +182,11 @@ def summarize(path: Path) -> None:
     top = s[hi].groupby("road").agg(mi=("mi", "sum"), max_score=("score", "max"))
     print(top.sort_values("mi", ascending=False).head(10).round(2).to_string())
 
+    if "is_bridge" in s and s["is_bridge"].any():
+        b = s[s["is_bridge"]]
+        print(f"\nBridge segments: {len(b):,} ({b['mi'].sum():.1f} mi), median score {b['score'].median():.1f}, "
+              f"{b['score_class'].isin(['High', 'Very high']).mean():.0%} High/Very high")
+
     print("\nTop factor among High/Very high segments:",
           s.loc[hi, "top_factor"].value_counts().to_dict())
 
@@ -174,7 +201,7 @@ def main() -> None:
     if not seg_path.exists():
         sys.exit(f"ERROR: {rel(seg_path)} not found. Run scripts/04_roads.py first.")
 
-    run_step("Score road segments", scores, args.overwrite, lambda: score_segments(seg_path, scores, sc))
+    run_step("Score road segments", scores, args.overwrite, lambda: score_segments(cfg, seg_path, scores, sc))
     summarize(scores)
     print(
         "\nDone. In QGIS, style "

@@ -65,6 +65,14 @@ The best evidence that the scores mean something. Collect whatever is available 
 - **Road closures:** Ask at KTC or the KYTC district office covering the county whether historical closure records exist. Local news coverage of washed-out roads and bridges is a fallback.
 - **Saved to:** `data/raw/events/` (store as CSV with lat/lon, date, source and description)
 
+## 8. Bridges: National Bridge Inventory and OpenStreetMap *(NBI manual, OSM scripted)*
+
+- **What:** Bridge locations. The elevation data has no bridge decks, so without them a road on a bridge looks like it sits in the stream bed.
+- **NBI (manual):** FHWA National Bridge Inventory, Kentucky. Use the BTS/NTAD "National Bridge Inventory" feature layer (decimal-degree points) if you can; the FHWA ASCII files store coordinates in degrees-minutes-seconds and need decoding. Keep Breathitt (county FIPS 025) or the whole state, since the script clips to the county. Save as `data/raw/bridges/nbi_ky.gpkg` (or `.geojson`, `.shp`, or a `.csv` with `latitude` and `longitude` columns). A structure length column (`STRUCTURE_LEN_MT_049`, metres) is used if present. The NBI lists only structures over 20 ft long, so short spans and small culverts are missing.
+- **OSM (scripted):** `python scripts/04a_get_bridges.py` saves `data/raw/bridges/osm_bridges.gpkg`. It includes short spans the NBI leaves out but is only as complete as local mapping.
+- **Check:** after running `scripts/05_score.py --overwrite`, the log says how many bridges matched stream-crossing segments. Open both layers in QGIS over the road segments and spot-check a few bridges on aerial imagery.
+- **Saved to:** `data/raw/bridges/` (paths set in `config.yaml` under `bridges.sources`)
+
 ---
 
 ## Download log
@@ -78,3 +86,5 @@ The best evidence that the scores mean something. Collect whatever is available 
 | NHDPlus HR | HU-4 0510 vector GDB | 2026-12-11 | `streams/NHDPLUS_H_0510_HU4_GDB.zip` → `streams/NHDPLUS_H_0510_HU4_GDB.gdb` | CRS EPSG:4269 (lon/lat), Z+M geometry. Breathitt: 3,381 flowlines, all join to VAA. North Fork KY River TotDASqKm ≈ 3,197 |
 | FEMA NFHL | Countywide FIRM database 21025C, effective 2024-08-13 (4 panels 2008-04-02) | 2026-12-11 | `fema/21025C_20240813.zip` → `fema/21025C_20240813/S_FLD_HAZ_AR.shp` | Shapefiles, EPSG:4269. Breathitt: Zone A 14.5 sq mi, AE 5.3, X 0.2% 1.5, X minimal 474. Also `S_HWM.shp` (5 FEMA high-water marks) |
 | Flood events | | | | |
+| Bridges (NBI) | | | `bridges/nbi_ky.gpkg` | |
+| Bridges (OSM) | | | `bridges/osm_bridges.gpkg` | |
