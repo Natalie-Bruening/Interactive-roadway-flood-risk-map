@@ -1,12 +1,12 @@
-# Interactive roadway flood risk map KY
+# Interactive Roadway Flood Risk Map
 
-A geospatial analysis pipeline that combines LiDAR-derived terrain with stream data to score flood susceptibility for every road segment in a Kentucky county, checks the scores against FEMA flood maps and the July 2022 flood, and publishes the results as an interactive web map.
+A geospatial analysis pipeline that combines LiDAR-derived terrain with stream data to score flood susceptibility for every road segment in a county, checks the scores against FEMA flood maps and the July 2022 flood, and publishes the results as an interactive web map.
 
-![Breathitt County roads colored by flood susceptibility, with the FEMA floodplain, July 2022 flood reports and cut-off roads](outputs/figures/breathitt_flood_map_overview.png)
+![Screenshot of the interactive map: Breathitt County roads colored by flood susceptibility, with layer controls and July 2022 flood report locations](outputs/figures/breathitt_flood_map_screenshot.png)
 
-*Breathitt County road flood susceptibility. Drawn from the project data; the interactive map shows the same layers.*
+*Screenshot of the interactive map. Darker, wider lines mean a higher susceptibility score; black dots are July 2022 flood reports.*
 
-## Key Results (Breathitt County, 680 road miles)
+## Key Results (Breathitt County, KY, 680 road miles)
 
 - Of 680 road miles, 235 are rated High or Very high, led by KY-30, KY-1098, KY-542 and KY-15.
 - The score separates FEMA floodplain roads from the rest with an AUC of 0.82, and 70% of floodplain road miles are rated High or Very high.
@@ -27,11 +27,11 @@ The map is in [`outputs/maps/breathitt_flood_map.html`](outputs/maps/breathitt_f
 - **Zoom and pan** with the mouse wheel and by dragging.
 - **Hover over a road** to see its name, score (0-100), class and biggest factor.
 - **Click a black dot** to read the July 2022 flood reports at that location. Dot locations are approximate.
-- **Use the checkboxes** (top right) to show or hide each score class, the flood reports and the FEMA 100-year floodplain. To see only the most susceptible roads, leave just High and Very high checked.
+- **Use the checkboxes** to show or hide each score class, the flood reports and the FEMA 100-year floodplain.
 - **Tick "Cut off if top 5% close"** to highlight roads that would lose access in that what-if scenario (see step 11).
 - **Switch the background** between the topographic map and aerial imagery.
 
-Darker, wider lines mean a higher score. The score is a relative ranking of which roads are likely to flood first. It is not a forecast, a probability or a road closure list, so don't use it to decide whether a road is safe to drive.
+Darker, wider lines mean a higher score. The score is a relative ranking of which roads are likely to flood first. 
 
 ## Data Sources
 
@@ -48,7 +48,7 @@ Darker, wider lines mean a higher score. The score is a relative ranking of whic
 
 ## Setup
 
-Requires [Miniforge](https://github.com/conda-forge/miniforge) (or Anaconda) and, optionally, [QGIS](https://qgis.org) for viewing layers.
+Requires [Miniforge](https://github.com/conda-forge/miniforge) and, optionally, [QGIS](https://qgis.org) for viewing layers.
 
 ```bash
 conda env create -f environment.yml
@@ -74,7 +74,7 @@ pip install -e .
    ```
    Outputs:
    - `data/raw/dem/<county>_<product>/` holds the individual DEM tiles (Cloud-Optimized GeoTIFFs)
-   - `data/raw/dem/<county>_<product>_tile_index.gpkg` holds the tile footprints (open it in QGIS to see coverage; written even on a dry run)
+   - `data/raw/dem/<county>_<product>_tile_index.gpkg` holds the tile footprints (open it in QGIS to see coverage)
    - `data/processed/<county>_<product>_dem.vrt` is a virtual mosaic of all tiles, readable by Rasterio and QGIS
 
    Run `python scripts/01_download_dem.py --help` for options such as `--county` and `--product` overrides.
@@ -82,7 +82,7 @@ pip install -e .
    ```bash
    python scripts/02_prepare_dem.py
    ```
-   Clips and resamples the mosaic to a 10 ft grid, breaches depressions (road embankments otherwise act as dams), and computes D8 flow direction, flow accumulation (catchment area in sq ft) and the breached-minus-original DEM change. Needs ~8 GB free RAM at 10 ft; use `resolution_ft: 20` if that is too much.
+   Clips and resamples the mosaic to a 10 ft grid, breaches depressions (road embankments otherwise act as dams), and computes D8 flow direction, flow accumulation (catchment area in sq ft) and the breached-minus-original DEM change.
 6. Compute terrain factors (settings under `terrain`):
    ```bash
    python scripts/03_terrain.py
@@ -94,7 +94,7 @@ pip install -e .
    ```
    Splits roads into ~100 m segments and attaches road grade, HAND, slope, stream distance, depression depth, local drainage area, NHDPlus stream crossings and drainage areas, and nearby likely culverts. Outputs `data/processed/<county>_road_segments.gpkg` and `<county>_nhd_flowlines.gpkg`.
 
-   Bridges (optional but recommended): the elevation data has no bridge decks, so bridge segments sample the stream bed. Download the NBI (see [docs/data_sources.md](docs/data_sources.md), section 8) and run `python scripts/04a_get_bridges.py` for OpenStreetMap bridges. Scoring (step 8, below) then matches them to the road segments.
+   Bridges: the elevation data has no bridge decks, so bridge segments sample the stream bed. Download the NBI (see [docs/data_sources.md](docs/data_sources.md), section 8) and run `python scripts/04a_get_bridges.py` for OpenStreetMap bridges. Scoring (step 8, below) then matches them to the road segments.
 
 8. Score each road segment (weights and breakpoints under `score`):
    ```bash
@@ -136,7 +136,7 @@ pip install -e .
    | All roads near the same reports | 40% | 47.3 |
    | Whole county | 34% | 44.8 |
 
-   This is modest support for the score: much of the difference from the county comes from where the reports are. The full results are in [the validation report](outputs/validation/breathitt_validation.md).
+   The full results are in [the validation report](outputs/validation/breathitt_validation.md).
 
 10. Build the interactive map:
     ```bash
@@ -160,7 +160,7 @@ pip install -e .
     | Top 5% | 94 | 418 |
     | Top 10% | 143 | 514 |
 
-    The result depends heavily on whether crossings close, and crossing scores are the least reliable because the elevation data has no bridge decks. Treat these as what-if scenarios, not predictions.
+    The result depends heavily on whether crossings close, and crossing scores are the least reliable because the elevation data has no bridge decks.
 
 Each processing script skips outputs that already exist; pass `--overwrite` to recompute.
 
@@ -177,5 +177,4 @@ All layers are reprojected to **EPSG:3089** (NAD83 / Kentucky Single Zone, US su
 - FEMA's two most recent Jackson gage high-water marks (1957, July 2022) are digitized about 24 mi from the gage; `06_validate.py` moves them back to the gage location.
 - Reclaimed surface-mined land on the east and southeast side of the county drains differently from natural slopes.
 - NOAA Atlas 14 varies little within a county, so terrain drives the differences between segments. It assumes a stationary climate; Atlas 15 is in development.
-- The cut-off analysis counts road miles, not people or homes.
 
